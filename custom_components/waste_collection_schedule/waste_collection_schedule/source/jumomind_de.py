@@ -31,6 +31,9 @@ _TYPE_VALUE_MAP: dict = {
     # Twice-weekly 770 l / 1,100 l residual-waste container rounds (ESN Neustadt).
     "Containertour dienstags": wt.GENERAL_WASTE,
     "Containertour freitags": wt.GENERAL_WASTE,
+    # Rheinberg: residual waste collected every 14 or 28 days.
+    "Restmüll 14": wt.GENERAL_WASTE,
+    "Restmüll 28": wt.GENERAL_WASTE,
     # MyMüll's bin service round: a real date, but not a waste stream.
     "Mülltonnenservice": wt.OTHER,
 }
@@ -52,6 +55,7 @@ class Source(BaseSource):
     # vocabulary; the canonical types the providers actually emit (verified by
     # cassette replay) are declared here. Unrecognised labels stay preserved.
     WASTE_TYPES: ClassVar[list] = [
+        wt.BULKY_WASTE,
         wt.GARDEN_WASTE,
         wt.GENERAL_WASTE,
         wt.GLASS,
@@ -102,6 +106,11 @@ class Source(BaseSource):
         "mymuell only city": {
             "service_id": "mymuell",
             "city": "Bad Wünnenberg-Bleiwäsche",
+        },
+        "mymuell Rheinberg, Am Gildenkamp": {
+            "service_id": "mymuell",
+            "city": "Rheinberg",
+            "street": "Am Gildenkamp",
         },
         "mymuell Senden, Birkenweg": {
             "service_id": "mymuell",
