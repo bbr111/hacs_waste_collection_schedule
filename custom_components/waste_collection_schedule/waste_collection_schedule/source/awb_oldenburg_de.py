@@ -19,8 +19,9 @@ The provider marks an estimated/uncertain collection date with a trailing
 "``: !``" in the ICS summary; ``regex`` on ``IcsParser`` strips it, mirroring
 the legacy source's ``ICS(regex=r"(.*)\:\s*\!")``. "Bioabfall" and
 "Restabfall" already resolve against the standard German aliases;
-"Altpapier", "Gelber Sack/Tonne" and "Sommerbiotonne" are Oldenburg-specific
-phrasings mapped explicitly.
+"Altpapier" and "Gelber Sack/Tonne" are Oldenburg-specific phrasings mapped
+explicitly. "Sommerbiotonne" is a separate, optional summer collection and
+keeps its own type, as in 2.x, so it is not shown as regular organic waste.
 """
 
 from datetime import date
@@ -118,6 +119,18 @@ def _find_export_link(response, year, form, *, house_number, **_) -> str:
     raise SourceArgumentNotFoundWithSuggestions("house_number", house_number, [])
 
 
+# A separate optional collection in the summer weeks between regular organic
+# waste collections. Keep it distinct so households without this service can
+# tell the dates apart (as app_abfallplus_de does for Bonn's large containers).
+_SOMMERBIOTONNE = wt.WasteType(
+    id="awb_oldenburg_de:sommerbiotonne",
+    icon=wt.ORGANIC.icon,
+    color=wt.ORGANIC.color,
+    names={"en": "Sommerbiotonne", "de": "Sommerbiotonne"},
+    auto_resolve=False,
+)
+
+
 @final
 class Source(BaseSource):
     TITLE = "AWB Oldenburg"
@@ -128,6 +141,7 @@ class Source(BaseSource):
     WASTE_TYPES: ClassVar[list] = [
         wt.GENERAL_WASTE,
         wt.ORGANIC,
+        _SOMMERBIOTONNE,
         wt.PAPER,
         wt.RECYCLABLES,
     ]
@@ -161,6 +175,6 @@ class Source(BaseSource):
         type_value_map={
             "altpapier": wt.PAPER,
             "gelber sack/tonne": wt.RECYCLABLES,
-            "sommerbiotonne": wt.ORGANIC,
+            "sommerbiotonne": _SOMMERBIOTONNE,
         }
     )
