@@ -200,6 +200,10 @@ def parse_events(payload: Any, year: int) -> list[tuple[date, str]]:
             raise EkmResponseError("event group.dates: expected list")
         for item_date in dates:
             raw = _record(item_date, "event date").get("date")
+            # EKM includes this invalid-date sentinel in otherwise valid calendars.
+            # Its web calendar never matches it to an actual calendar day.
+            if raw == "30.11.-0001":
+                continue
             if not isinstance(raw, str) or not re.fullmatch(
                 r"[0-9]{2}\.[0-9]{2}\.[0-9]{4}", raw
             ):

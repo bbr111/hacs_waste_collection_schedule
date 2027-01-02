@@ -38,6 +38,10 @@ class Source(BaseSource):
     TEST_CASES: ClassVar[dict] = {
         "Flöha OT Falkenau": {"city": "Flöha OT Falkenau"},
         "Flöha Adlerstraße": {"city": "Flöha", "street": "Adlerstraße"},
+        "Döbeln A.-J.-Clemen-Straße": {
+            "city": "Döbeln",
+            "street": "A.-J.-Clemen-Straße",
+        },
     }
     PARAMS = (
         cascading_select(("city", field_terms.CITY), ("street", field_terms.STREET)),
