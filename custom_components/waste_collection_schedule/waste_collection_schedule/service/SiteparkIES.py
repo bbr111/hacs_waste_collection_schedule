@@ -344,7 +344,7 @@ class SiteparkIES:
             short = _shorten(term or "")
             if not short or short == term:
                 raise
-            return self._query(short, refid=refid)
+            return self._query(short, refid=refid) or self._listed(term, refid=refid)
         if results or not term:
             return results
 
@@ -356,7 +356,25 @@ class SiteparkIES:
         short = _shorten(term)
         if short and short != term:
             results = self.autocomplete(short, refid=refid)
+            if not results and not short.isascii():
+                results = self.autocomplete(_mojibake(short), refid=refid)
+            if not results:
+                results = self._listed(term, refid=refid)
         return results
+
+    def _listed(self, label: str | None, refid: str | None) -> list[list]:
+        """Look a full "Street (Place)" label up in the complete street list.
+
+        Some listed labels cannot be searched for at all, e.g. one with a house
+        number ("Jung-Stilling-Straße Hausnr. 30 (Salchendorf)"). Only an exact
+        match counts, so an unknown street is still reported as such.
+        """
+        wanted = (label or "").strip().lower()
+        return [
+            item
+            for item in self.autocomplete("", refid=refid)
+            if item[1].strip().lower() == wanted
+        ]
 
     def fetch_ics_response(self, pois: str):
         """Download the raw ICS calendar response for a pois id.

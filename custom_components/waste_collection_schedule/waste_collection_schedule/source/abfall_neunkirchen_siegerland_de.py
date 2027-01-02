@@ -65,6 +65,10 @@ class Source(BaseSource):
         "Altenseelbacher Weg (Neunkirchen)": {
             "strasse": "Altenseelbacher Weg (Neunkirchen)"
         },
+        # A listed label the provider's own search cannot find.
+        "Jung-Stilling-Straße Hausnr. 30 (Salchendorf)": {
+            "strasse": "Jung-Stilling-Straße Hausnr. 30 (Salchendorf)"
+        },
     }
 
     PARAMS = (
