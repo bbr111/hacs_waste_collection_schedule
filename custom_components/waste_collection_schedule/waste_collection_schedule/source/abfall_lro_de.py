@@ -6,15 +6,21 @@ a municipal PDF calendar link on the main page; Güstrow itself is resolved
 per-street from a separate page. ``_extract_letters`` mirrors whichever of the
 two HTML shapes applies.
 
+Calendar identifiers can change from one year to the next. Each requested year
+is resolved from the page whose calendar links belong to that year, following
+the provider's year navigation when the default page shows another year.
+
 In December the next year is requested too. A year that is not published yet
-is answered with HTTP 200 and the text "Directory not found!", which does not
-parse as a calendar; ``skip_failures_from=1`` skips it for next year only.
+is skipped in December. If the calendar endpoint answers HTTP 200 with the text
+"Directory not found!", skip_failures_from=1 skips it for next year only.
 
 Not preserved: the legacy source's cached-letter-then-retry fallback
 (BaseSource performs the lookup fresh on every fetch).
 """
 
+import re
 from typing import ClassVar, final
+from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 from bs4.element import NavigableString
@@ -66,7 +72,7 @@ def _normalize(text: str) -> str:
 def _extract_letters(lookup, municipality: str, street: str | None = None, **_) -> str:
     municipality_name = municipality
     street_name = street
-    soup = BeautifulSoup(lookup.text, "html.parser")
+    soup = lookup
 
     if _is_guestrow(municipality_name):
         if not street_name:
@@ -116,6 +122,80 @@ def _extract_letters(lookup, municipality: str, street: str | None = None, **_) 
     raise SourceArgumentNotFoundWithSuggestions(
         "municipality", municipality_name, [*municipalities, "Güstrow"]
     )
+
+
+def _soup(response, **_) -> BeautifulSoup:
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def _has_year(soup: BeautifulSoup, year: int) -> bool:
+    for link in soup.find_all("a"):
+        href = link.get("href")
+        if isinstance(href, str):
+            match = re.search(r"/abfuhrtermine/(\d{4})/pdf/[^/]+\.pdf$", href)
+            if match and int(match.group(1)) == year:
+                return True
+    return False
+
+
+def _calendar_page(href) -> str | None:
+    if not isinstance(href, str):
+        return None
+    url = urljoin(API_URL, href)
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme == "https"
+        and parsed.netloc == urlsplit(API_URL).netloc
+        and parsed.path.startswith(urlsplit(API_URL).path)
+    ):
+        return url
+    return None
+
+
+def _year_page_url(year, initial, **_) -> str:
+    for link in initial.find_all("a"):
+        if link.get_text(strip=True) == str(year):
+            url = _calendar_page(link.get("href"))
+            if url:
+                return url
+    raise ValueError(f"Landkreis Rostock has not published a calendar page for {year}")
+
+
+def _initial_letters(
+    year, initial, municipality: str, street: str | None = None, **_
+) -> str | None:
+    if _has_year(initial, year):
+        return _extract_letters(initial, municipality, street)
+    return None
+
+
+def _require_year(soup: BeautifulSoup, year: int) -> None:
+    if not _has_year(soup, year):
+        raise ValueError(f"Landkreis Rostock calendar page does not contain {year}")
+
+
+def _year_letters(
+    response, year, initial, municipality: str, street: str | None = None, **_
+) -> str | tuple[str]:
+    soup = _soup(response)
+    _require_year(soup, year)
+    if not _is_guestrow(municipality) or not street:
+        return _extract_letters(soup, municipality, street)
+    for link in soup.find_all("a"):
+        url = _calendar_page(link.get("href"))
+        if url and urlsplit(url).path.rsplit("/", 1)[-1].startswith("guestrow"):
+            return (url,)
+    raise ValueError(f"Landkreis Rostock has no Güstrow calendar page for {year}")
+
+
+def _resolved_letters(year, initial, selected, **_) -> str | None:
+    return selected if isinstance(selected, str) else None
+
+
+def _guestrow_letters(response, year, initial, selected, municipality: str, **params):
+    soup = _soup(response)
+    _require_year(soup, year)
+    return _extract_letters(soup, municipality, params.get("street"))
 
 
 def _schedule_params(
@@ -209,9 +289,26 @@ class Source(BaseSource):
             lambda municipality, **_: (
                 GUESTROW_URL if _is_guestrow(municipality) else API_URL
             ),
-            pick=_extract_letters,
+            pick=_soup,
         ),
-        fetch=retrievers.Request(ICAL_URL, params=_schedule_params),
+        fetch=retrievers.Request(
+            ICAL_URL,
+            before=(
+                retrievers.Lookup(
+                    _year_page_url,
+                    given=_initial_letters,
+                    pick=_year_letters,
+                ),
+                retrievers.Lookup(
+                    lambda year, initial, selected, **_: selected[0],
+                    given=_resolved_letters,
+                    pick=_guestrow_letters,
+                ),
+            ),
+            params=lambda year, initial, selected, letters, **params: _schedule_params(
+                year, letters, **params
+            ),
+        ),
     )
     parse = EachResponse(IcsParser(regex=r"Leerung (.*)"), skip_failures_from=1)
     transform = ICSTransformer(type_value_map=_TYPE_VALUE_MAP, clean=_first_word)
