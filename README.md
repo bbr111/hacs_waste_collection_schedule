@@ -3070,6 +3070,7 @@ If you already have enough information for your municipality/region, you are ver
 - [Rhein-Lahn-Kreis Abfallwirtschaft](/doc/source/rlk_abfall_de.md) / rlk-abfall.de
 - [Rhein-Neckar-Kreis](/doc/source/app_abfallplus_de.md) / abfallplus.de
 - [Rhein-Pfalz-Kreis](/doc/ics/abfall_app_net.md) / rhein-pfalz-kreis.de
+- [Rheinberg (MyMuell App)](/doc/source/jumomind_de.md) / mymuell.de
 - [Rheurdt](/doc/source/app_abfallplus_de.md) / abfallplus.de
 - [Riedering](/doc/source/app_abfallplus_de.md) / abfallplus.de
 - [Riedering (REMONDIS)](/doc/source/abfall_io_graphql.md) / remondis-entsorgung.de

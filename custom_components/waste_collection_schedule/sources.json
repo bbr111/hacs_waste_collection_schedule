@@ -22697,6 +22697,14 @@
       "id": "ics_abfall_app_net"
     },
     {
+      "title": "Rheinberg (MyMuell App)",
+      "module": "jumomind_de",
+      "default_params": {
+        "service_id": "mymuell"
+      },
+      "id": "jumomind_de"
+    },
+    {
       "title": "Rheurdt",
       "module": "app_abfallplus_de",
       "default_params": {
