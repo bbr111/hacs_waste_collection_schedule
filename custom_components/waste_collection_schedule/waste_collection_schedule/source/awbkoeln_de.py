@@ -12,6 +12,7 @@ from waste_collection_schedule.transformers import JsonTransformer
 # "wertstoff" rather than a German bin name, which the shared vocabulary does not
 # resolve, so map the codes explicitly.
 _TYPE_VALUE_MAP = {
+    "brown": wt.ORGANIC,
     "grey": wt.GENERAL_WASTE,
     "blue": wt.PAPER,
     "wertstoff": wt.RECYCLABLES,
@@ -48,6 +49,7 @@ class Source(BaseSource):
     WASTE_TYPES: ClassVar[list] = [
         wt.GARDEN_WASTE,
         wt.GENERAL_WASTE,
+        wt.ORGANIC,
         wt.PAPER,
         wt.RECYCLABLES,
     ]
